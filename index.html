@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trắc nghiệm Kiến trúc máy tính (8 Chương) - NTTU</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --correct-bg: #dcfce7;
+      --correct-border: #16a34a;
+      --correct-text: #14532d;
+      --wrong-bg: #fee2e2;
+      --wrong-border: #dc2626;
+      --wrong-text: #7f1d1d;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --correct-bg: #064e3b;
+      --correct-border: #10b981;
+      --correct-text: #d1fae5;
+      --wrong-bg: #7f1d1d;
+      --wrong-border: #ef4444;
+      --wrong-text: #fee2e2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button {
+      font: inherit;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    main {
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .stats span strong { color: var(--text); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .q-meta {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+    .q-text {
+      font-size: 1.02rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .options {
+      display: grid;
+      gap: 8px;
+    }
+    .opt {
+      text-align: left;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+    .opt:hover:not(:disabled) {
+      border-color: var(--primary);
+    }
+    .opt.correct {
+      background: var(--correct-bg);
+      border-color: var(--correct-border);
+      color: var(--correct-text);
+      font-weight: 600;
+    }
+    .opt.wrong {
+      background: var(--wrong-bg);
+      border-color: var(--wrong-border);
+      color: var(--wrong-text);
+    }
+    .opt:disabled { cursor: default; }
+    .feedback {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .feedback.ok { color: var(--correct-border); }
+    .feedback.err { color: var(--wrong-border); }
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">KTMT Quiz (UTF-8) — Sẵn sàng GitHub Pages</div>
+    <div class="controls">
+      <select id="chapterSelect" aria-label="Chọn chương"></select>
+      <button id="shuffleBtn" type="button">Trộn câu</button>
+      <button id="resetBtn" type="button">Làm lại</button>
+      <button id="themeBtn" type="button">🌙 / ☀️</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="stats" id="stats"></div>
+    <div id="quizContainer"></div>
+  </main>
+
+  <script>
+    const DATA = [
+      {
+        chapter: 1,
+        title: "Chương 1: Tổng quan Kiến trúc máy tính",
+        questions: [
+          { id: "C1-1", q: "Máy tính (computer) là một thiết bị có khả năng nào sau đây?", o: ["A. Xử lý, lưu trữ, truyền/nhận và điều khiển truy xuất thông tin", "B. Tự phát điện để hoạt động mà không cần nguồn năng lượng bên ngoài", "C. Tự động sửa chữa mọi linh kiện phần cứng khi bị hỏng hóc", "D. Tự lập trình và nâng cấp bản thân mà không cần chương trình nào"], a: 0 },
+          { id: "C1-2", q: "Phần cứng (Hardware) của máy tính là gì?", o: ["A. Toàn bộ linh kiện điện tử và thiết bị cơ khí hữu hình của hệ thống máy tính", "B. Tập hợp các chương trình giúp người dùng giải quyết công việc hằng ngày", "C. Mã lệnh được nhúng cố định vào chip nhớ ngay từ khi sản xuất thiết bị", "D. Toàn bộ dữ liệu và tệp tin do người dùng tạo ra và lưu trữ trong máy"], a: 0 },
+          { id: "C1-3", q: "Phần cứng máy tính chỉ có thể hiểu và thực thi loại tín hiệu nào?", o: ["A. Tín hiệu thập phân từ 0 đến 9", "B. Các ký tự chữ cái của ngôn ngữ tự nhiên", "C. Các câu lệnh viết bằng ngôn ngữ lập trình bậc cao", "D. Tín hiệu số dạng nhị phân (0 và 1)"], a: 3 },
+          { id: "C1-4", q: "Thành phần nào của máy tính chịu trách nhiệm điều khiển và thực hiện mọi phép toán?", o: ["A. Bo mạch chủ (Motherboard)", "B. Bộ nhớ truy cập ngẫu nhiên (RAM)", "C. Bộ xử lý trung tâm (CPU)", "D. Ổ lưu trữ thể rắn (SSD)"], a: 2 },
+          { id: "C1-5", q: "Bo mạch chủ (Motherboard) có vai trò chính nào sau đây?", o: ["A. Lưu trữ dữ liệu lâu dài ngay cả khi đã tắt máy hoàn toàn", "B. Thực hiện trực tiếp các phép tính số học và logic cho chương trình", "C. Hiển thị hình ảnh kết quả ra màn hình cho người sử dụng", "D. Kết nối tất cả các linh kiện trong hệ thống máy tính"], a: 3 },
+          { id: "C1-6", q: "Chương trình (Program) được hiểu là gì?", o: ["A. Hệ thống gồm nhiều ứng dụng phối hợp cùng với cấu trúc và dữ liệu", "B. Linh kiện điện tử dùng để lưu trữ mã lệnh bất biến trong thiết bị", "C. Tập hợp các thiết bị vật lý có nhiệm vụ thực thi các lệnh nhị phân", "D. Chuỗi các lệnh logic viết bằng ngôn ngữ lập trình để giải một bài toán"], a: 3 },
+          { id: "C1-7", q: "Phần mềm nào sau đây thuộc nhóm phần mềm hệ thống (System Software)?", o: ["A. Trình duyệt web Chrome", "B. Phần mềm chỉnh sửa ảnh Photoshop", "C. Bộ ứng dụng văn phòng MS Office", "D. Hệ điều hành Windows"], a: 3 },
+          { id: "C1-8", q: "Vì sao một phần mềm đang lưu trên ổ cứng cần được nạp vào RAM trước khi chạy?", o: ["A. Để CPU có thể truy xuất và thực thi các lệnh của phần mềm đó", "B. Để phần mềm được chuyển thành phần cứng vĩnh viễn trong máy", "C. Để ổ cứng không bị hao mòn vật lý theo thời gian sử dụng", "D. Để phần mềm không bao giờ bị lỗi thời hoặc phát sinh lỗi"], a: 0 },
+          { id: "C1-9", q: "Firmware (phần sụn) là loại phần mềm được lưu trữ ở đâu?", o: ["A. Nạp tạm thời vào RAM mỗi khi người dùng mở một ứng dụng bất kỳ", "B. Nhúng cố định trong chip nhớ như ROM của thiết bị phần cứng", "C. Cài đặt trên ổ cứng và có thể gỡ bỏ bất kỳ lúc nào theo ý người dùng", "D. Lưu trên máy chủ ở xa và tải về mỗi khi thiết bị cần sử dụng"], a: 1 },
+          { id: "C1-10", q: "Ví dụ nào sau đây là firmware?", o: ["A. BIOS/UEFI trên bo mạch chủ", "B. Trình duyệt web Chrome cài trên máy tính", "C. Hệ điều hành Windows cài trên ổ cứng", "D. Trò chơi điện tử được tải về từ Internet"], a: 0 }
+        ]
+      },
+      {
+        chapter: 2,
+        title: "Chương 2: Biểu diễn số học trong máy tính",
+        questions: [
+          { id: "C2-1", q: "Trong kỹ thuật số, dữ liệu được lưu trữ và xử lý dưới dạng chuỗi các giá trị nào?", o: ["A. Chuỗi bit gồm hai trạng thái 0 và 1", "B. Chuỗi ký tự hexa từ 0 đến F", "C. Chuỗi tín hiệu liên tục có biên độ thay đổi", "D. Chuỗi chữ số thập phân từ 0 đến 9"], a: 0 },
+          { id: "C2-2", q: "Đơn vị thông tin nhỏ nhất trong máy tính là gì?", o: ["A. Byte", "B. Hertz", "C. Pixel", "D. bit"], a: 3 },
+          { id: "C2-3", q: "Tên gọi quá trình chuyển dữ liệu dạng Analog thành chuỗi bit khi đưa vào máy tính?", o: ["A. Giải mã", "B. Nén dữ liệu", "C. Số hóa", "D. Truyền song song"], a: 2 },
+          { id: "C2-4", q: "Theo chuẩn mã hóa ASCII, mỗi ký tự được mã hóa bằng bao nhiêu bit?", o: ["A. 32 bit", "B. 4 bit", "C. 16 bit", "D. 8 bit"], a: 3 },
+          { id: "C2-5", q: "Trong chuẩn mã hóa Unicode 16 bit, mỗi ký tự chiếm bao nhiêu Byte?", o: ["A. 2 Byte", "B. 16 Byte", "C. 4 Byte", "D. 1 Byte"], a: 0 }
+        ]
+      },
+      {
+        chapter: 3,
+        title: "Chương 3: Hệ thống máy tính",
+        questions: [
+          { id: "C3-1", q: "Máy tính có bốn nhóm thành phần cơ bản. Phương án nào dưới đây liệt kê đúng bốn nhóm thành phần đó?", o: ["A. Xử lý, nguồn điện, vỏ máy, làm mát và tản nhiệt", "B. Xử lý, bộ nhớ, xuất/nhập, đường truyền thông tin", "C. Điều khiển, đồ họa, âm thanh, mạng và truyền thông", "D. Bộ nhớ, hiển thị, bàn phím, nguồn điện và vỏ máy"], a: 1 },
+          { id: "C3-2", q: "Trong lĩnh vực máy tính, CPU là chữ viết tắt của cụm từ nào?", o: ["A. Central Program Unit", "B. Control Processing Unit", "C. Central Processing Unit", "D. Computer Processing Unit"], a: 2 },
+          { id: "C3-3", q: "Trong CPU, thành phần viết tắt là CU có tên đầy đủ là gì?", o: ["A. Central Unit", "B. Control Unit (Đơn vị điều khiển)", "C. Calculation Unit", "D. Command Unit"], a: 1 }
+        ]
+      },
+      {
+        chapter: 4,
+        title: "Chương 4: Bộ xử lý trung tâm (CPU)",
+        questions: [
+          { id: "C4-1", q: "Kiến trúc CPU x86 sử dụng loại tập lệnh nào?", o: ["A. RISC", "B. VLIW", "C. SIMD", "D. CISC (Complex Instruction Set Computer)"], a: 3 },
+          { id: "C4-2", q: "CPU là viết tắt của cụm từ nào trong tiếng Anh?", o: ["A. Central Processing Unit", "B. Central Program Unit", "C. Control Processing Unit", "D. Computer Processing Utility"], a: 0 },
+          { id: "C4-3", q: "Kiến trúc CPU ARM sử dụng loại tập lệnh nào?", o: ["A. CISC", "B. VLIW", "C. SIMD", "D. RISC (Reduced Instruction Set Computer)"], a: 3 }
+        ]
+      },
+      {
+        chapter: 5,
+        title: "Chương 5: Bộ nhớ máy tính (Memory)",
+        questions: [
+          { id: "C5-1", q: "Trong máy tính, thiết bị nào sau đây dùng để lưu trữ dữ liệu tạm thời trong quá trình làm việc?", o: ["A. RAM", "B. Đĩa cứng (HDD)", "C. Đĩa quang", "D. Băng từ"], a: 0 },
+          { id: "C5-2", q: "Dung lượng bộ nhớ được tính bằng số lượng từ nhớ (Word). 1 Word bằng bao nhiêu bit?", o: ["A. 8 bit", "B. 4 bit", "C. 16 bit", "D. 32 bit"], a: 0 }
+        ]
+      },
+      {
+        chapter: 6,
+        title: "Chương 6: Thiết bị ngoại vi và giao tiếp ngoại vi",
+        questions: [
+          { id: "C6-1", q: "Thiết bị nào sau đây được xếp vào nhóm thiết bị ngoại vi (Peripherals)?", o: ["A. Máy in (Printer)", "B. Bộ xử lý trung tâm (CPU)", "C. Bộ nhớ RAM", "D. Bo mạch chủ (Mainboard)"], a: 0 },
+          { id: "C6-6", q: "Trong phương pháp điều khiển xuất/nhập bằng ngắt, IRQ là viết tắt của cụm từ nào?", o: ["A. Input Request Queue", "B. Internal Read Query", "C. Interrupt Request", "D. Instruction Run Quota"], a: 2 }
+        ]
+      },
+      {
+        chapter: 7,
+        title: "Chương 7: Cài đặt máy tính",
+        questions: [
+          { id: "C7-1", q: "Khi bật nguồn máy tính, CPU tự động nạp và thực thi phần mềm nào từ BIOS ROM trước tiên?", o: ["A. Boot Loader của hệ điều hành", "B. Công cụ quản lý thiết bị Device Manager", "C. POST (Power On Self Test)", "D. Chương trình cài đặt Windows Setup"], a: 2 },
+          { id: "C7-2", q: "Trong quy trình khởi động máy tính, PSU là viết tắt của thiết bị nào?", o: ["A. Primary Storage Unit", "B. Processor Support Utility", "C. Peripheral Signal Unit", "D. Power Supply Unit"], a: 3 }
+        ]
+      },
+      {
+        chapter: 8,
+        title: "Chương 8: Sao lưu – Phục hồi dữ liệu",
+        questions: [
+          { id: "C8-1", q: "Trong sao lưu dữ liệu, thuật ngữ Backup (sao lưu) có nghĩa là gì?", o: ["A. Khôi phục dữ liệu từ bản lưu trữ trước đó", "B. Lưu trữ dự phòng trạng thái dữ liệu hiện tại", "C. Xóa dữ liệu cũ để giải phóng dung lượng đĩa", "D. Nén dữ liệu thành tập tin có kích thước nhỏ hơn"], a: 1 },
+          { id: "C8-2", q: "Trong sao lưu dữ liệu, thuật ngữ Restore (phục hồi) có nghĩa là gì?", o: ["A. Lưu trữ dự phòng trạng thái dữ liệu hiện tại", "B. Định dạng lại đĩa về trạng thái ban đầu", "C. Khôi phục lại dữ liệu từ bản sao lưu trước đó", "D. Mã hóa dữ liệu để chống truy cập trái phép"], a: 2 }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = "ktmt_quiz_progress_v1";
+    let progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    let currentChapter = "all";
+    let order = [];
+
+    const chapterSelect = document.getElementById("chapterSelect");
+    const quizContainer = document.getElementById("quizContainer");
+    const statsEl = document.getElementById("stats");
+
+    function initSelect() {
+      chapterSelect.innerHTML = `<option value="all">Tất cả 8 chương</option>` +
+        DATA.map(c => `<option value="${c.chapter}">${c.title}</option>`).join("");
+    }
+
+    function getQuestions() {
+      if (currentChapter === "all") {
+        return DATA.flatMap(c => c.questions.map(q => ({ ...q, chapterTitle: c.title })));
+      }
+      const ch = DATA.find(c => String(c.chapter) === String(currentChapter));
+      return ch ? ch.questions.map(q => ({ ...q, chapterTitle: ch.title })) : [];
+    }
+
+    function rebuildOrder(shuffle = false) {
+      const qs = getQuestions();
+      order = qs.map((_, i) => i);
+      if (shuffle) {
+        for (let i = order.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+      }
+      render();
+    }
+
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    }
+
+    function render() {
+      const qs = getQuestions();
+      let answered = 0, correct = 0;
+      qs.forEach(q => {
+        if (progress[q.id] !== undefined) {
+          answered++;
+          if (progress[q.id] === q.a) correct++;
+        }
+      });
+      statsEl.innerHTML = `
+        <span>Tổng câu: <strong>${qs.length}</strong></span>
+        <span>Đã làm: <strong>${answered}</strong></span>
+        <span>Đúng: <strong>${correct}</strong></span>
+        <span>Sai: <strong>${answered - correct}</strong></span>
+      `;
+
+      quizContainer.innerHTML = order.map((idx, pos) => {
+        const item = qs[idx];
+        const chosen = progress[item.id];
+        const done = chosen !== undefined;
+        const optsHtml = item.o.map((opt, oi) => {
+          let cls = "opt";
+          if (done) {
+            if (oi === item.a) cls += " correct";
+            else if (oi === chosen) cls += " wrong";
+          }
+          return `<button class="${cls}" ${done ? "disabled" : ""} onclick="pick('${item.id}', ${oi})">${opt}</button>`;
+        }).join("");
+        const fbHtml = done
+          ? (chosen === item.a
+              ? `<div class="feedback ok">✓ Chính xác!</div>`
+              : `<div class="feedback err">✗ Chưa đúng. Đáp án đúng là: ${item.o[item.a]}</div>`)
+          : "";
+        return `
+          <div class="card">
+            <div class="q-meta">${item.chapterTitle} • Câu ${pos + 1}</div>
+            <div class="q-text">${item.q}</div>
+            <div class="options">${optsHtml}</div>
+            ${fbHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.pick = function(id, oi) {
+      progress[id] = oi;
+      saveProgress();
+      render();
+    };
+
+    chapterSelect.addEventListener("change", (e) => {
+      currentChapter = e.target.value;
+      rebuildOrder(false);
+    });
+    document.getElementById("shuffleBtn").addEventListener("click", () => rebuildOrder(true));
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (confirm("Xoá tiến độ đã làm của phạm vi hiện tại?")) {
+        getQuestions().forEach(q => delete progress[q.id]);
+        saveProgress();
+        render();
+      }
+    });
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    initSelect();
+    rebuildOrder(false);
+  </script>
+</body>
+</html>
